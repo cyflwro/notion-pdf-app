@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notion to PDF Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Custom scrollbar for logs */
+        .logs-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .logs-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .logs-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body class="p-4">
+
+    <div class="glass-panel w-full max-w-2xl rounded-2xl p-8 animate-fade-in">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Notion PDF Converter</h1>
+            <p class="text-slate-500">Transform your Notion exports into a clean, single PDF</p>
+        </header>
+
+        <main id="app-content">
+            <!-- Step 1: Select Folder and Options -->
+            <div id="step-select" class="block">
+                <div class="border-2 border-dashed border-slate-300 rounded-xl p-12 text-center hover:border-blue-500 hover:bg-white/50 transition-all cursor-pointer group"
+                    onclick="selectFolder()">
+                    <div
+                        class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                            stroke="currentColor" class="w-8 h-8">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold text-slate-700">Select Export Folder</h3>
+                    <p class="text-slate-500 text-sm mt-1">Click to browse your Notion export directory</p>
+                </div>
+
+                <div id="options-panel" class="hidden mt-6 space-y-4">
+                    <div class="bg-white/60 p-4 rounded-xl border border-slate-200">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Input Folder</label>
+                        <div class="font-mono text-xs text-slate-500 break-all bg-slate-50 p-2 rounded border border-slate-200"
+                            id="path-text"></div>
+                    </div>
+
+                    <div class="bg-white/60 p-4 rounded-xl border border-slate-200">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Output PDF Path</label>
+                        <input type="text" id="output-path-input"
+                            class="w-full text-sm font-mono p-2 rounded border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                            value="" />
+                        <p class="text-xs text-slate-400 mt-1">We generated a unique filename for you.</p>
+                    </div>
+
+                    <button onclick="startConversion()"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/30 flex justify-center items-center">
+                        <span>Start Conversion</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                            stroke="currentColor" class="w-4 h-4 ml-2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Processing -->
+            <div id="step-process" class="hidden">
+                <div class="mb-4 flex justify-between items-end">
+                    <span class="text-sm font-medium text-slate-700">Processing...</span>
+                    <span class="text-xs text-slate-500" id="progress-percent">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 mb-6 overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
+                        style="width: 0%"></div>
+                </div>
+                <div class="bg-slate-900 rounded-lg p-4 font-mono text-xs text-green-400 h-64 overflow-y-auto logs-container"
+                    id="logs">
+                    <div class="opacity-50">Waiting to start...</div>
+                </div>
+            </div>
+
+            <!-- Step 3: Success -->
+            <div id="step-success" class="hidden text-center py-8">
+                <div
+                    class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                        stroke="currentColor" class="w-10 h-10">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Conversion Complete!</h2>
+                <div class="bg-white/50 p-3 rounded-lg mb-8 inline-block max-w-full">
+                    <p class="text-slate-600 text-sm break-all font-mono" id="final-path-display"></p>
+                </div>
+
+                <div class="flex justify-center space-x-4">
+                    <button onclick="revealFile()"
+                        class="bg-slate-800 hover:bg-slate-900 text-white px-6 py-3 rounded-lg font-medium transition-colors shadow-lg flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                            stroke="currentColor" class="w-5 h-5 mr-2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                        </svg>
+                        Reveal in Finder
+                    </button>
+                    <button onclick="resetApp()"
+                        class="px-6 py-3 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                        Start Over
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentInputPath = null;
+        let finalPdfPath = null;
+
+        function generateRandomHex(length) {
+            let result = '';
+            const characters = '0123456789ABCDEF';
+            for (let i = 0; i < length; i++) {
+                result += characters.charAt(Math.floor(Math.random() * characters.length));
+            }
+            return result;
+        }
+
+        function getTodayString() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        async function selectFolder() {
+            try {
+                const res = await fetch('/api/select-folder', { method: 'POST' });
+                const data = await res.json();
+                if (data.path) {
+                    currentInputPath = data.path;
+
+                    let parentDir = currentInputPath.substring(0, currentInputPath.lastIndexOf('/'));
+                    if (parentDir === '') parentDir = '/'; // root
+
+                    const filename = `${getTodayString()}-${generateRandomHex(10)}.pdf`;
+                    const defaultSavePath = `${parentDir}/${filename}`;
+
+                    document.getElementById('path-text').textContent = data.path;
+                    document.getElementById('output-path-input').value = defaultSavePath;
+
+                    document.getElementById('options-panel').classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Failed to open folder dialog");
+            }
+        }
+
+        async function startConversion() {
+            if (!currentInputPath) return;
+
+            const outputPath = document.getElementById('output-path-input').value;
+            if (!outputPath) {
+                alert("Please specify an output path");
+                return;
+            }
+            finalPdfPath = outputPath;
+
+            document.getElementById('step-select').classList.add('hidden');
+            document.getElementById('step-process').classList.remove('hidden');
+
+            const logsDiv = document.getElementById('logs');
+            logsDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ inputPath: currentInputPath, outputPath: outputPath })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n').filter(line => line.trim() !== '');
+
+                    for (const line of lines) {
+                        try {
+                            const msg = JSON.parse(line);
+
+                            document.getElementById('progress-bar').style.width = (msg.progress * 100) + '%';
+                            document.getElementById('progress-percent').textContent = Math.round(msg.progress * 100) + '%';
+
+                            const p = document.createElement('div');
+                            p.textContent = `> ${msg.message}`;
+                            p.className = 'mb-1';
+                            logsDiv.appendChild(p);
+                            logsDiv.scrollTop = logsDiv.scrollHeight;
+
+                            if (msg.complete) {
+                                document.getElementById('final-path-display').textContent = finalPdfPath;
+                                setTimeout(() => {
+                                    document.getElementById('step-process').classList.add('hidden');
+                                    document.getElementById('step-success').classList.remove('hidden');
+                                }, 1000);
+                            }
+                            if (msg.error) {
+                                p.classList.add('text-red-400');
+                            }
+                        } catch (e) {
+                            console.error("Error parsing JSON chunk", e);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+                const p = document.createElement('div');
+                p.textContent = `CRITICAL ERROR: ${e.message}`;
+                p.classList.add('text-red-500', 'font-bold');
+                logsDiv.appendChild(p);
+            }
+        }
+
+        async function revealFile() {
+            if (!finalPdfPath) return;
+            try {
+                await fetch('/api/reveal', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: finalPdfPath })
+                });
+            } catch (e) {
+                alert("Could not reveal file: " + e);
+            }
+        }
+
+        function resetApp() {
+            currentInputPath = null;
+            finalPdfPath = null;
+            document.getElementById('path-text').textContent = '';
+            document.getElementById('output-path-input').value = '';
+            document.getElementById('options-panel').classList.add('hidden');
+            document.getElementById('step-success').classList.add('hidden');
+            document.getElementById('step-select').classList.remove('hidden');
+            document.getElementById('progress-bar').style.width = '0%';
+        }
+    </script>
+</body>
+
+</html>

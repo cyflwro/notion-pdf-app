@@ -1,0 +1,8 @@
+flask
+flask-cors
+reportlab
+markdown2
+pandas
+regex
+Pillow
+pyinstaller
